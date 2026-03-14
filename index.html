@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz — La Suisse</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.12);
+      --border-hover: rgba(0,0,0,0.25);
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b66;
+      --text-muted: #9a9a94;
+      --green-bg: #EAF3DE;
+      --green-border: #639922;
+      --green-text: #27500A;
+      --red-bg: #FCEBEB;
+      --red-border: #A32D2D;
+      --red-text: #501313;
+      --accent: #1D9E75;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .q-counter {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .score-badge {
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 99px;
+      padding: 5px 16px;
+      color: var(--text-primary);
+    }
+
+    /* Progress */
+    .progress-bar {
+      height: 4px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 99px;
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.45s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Question card */
+    .question-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .question-text {
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+
+    /* Options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 420px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .option-btn {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      font-family: inherit;
+    }
+    .option-btn:hover:not(:disabled) {
+      background: #f5f4f0;
+      border-color: var(--border-hover);
+    }
+    .option-btn:active:not(:disabled) { transform: scale(0.98); }
+    .opt-letter {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .option-btn.correct {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+    .option-btn.correct .opt-letter { color: #3B6D11; }
+    .option-btn.wrong {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+    .option-btn.wrong .opt-letter { color: #791F1F; }
+    .option-btn.dimmed { opacity: 0.38; }
+
+    /* Feedback */
+    .feedback-row {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1rem;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .feedback-icon {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .fi-correct { background: #C0DD97; color: #27500A; }
+    .fi-wrong   { background: #F7C1C1; color: #791F1F; }
+    .ft-correct { color: #3B6D11; }
+    .ft-wrong   { color: #A32D2D; }
+
+    /* Next button */
+    .next-btn {
+      width: 100%;
+      padding: 14px;
+      border: 0.5px solid var(--border-hover);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: none;
+      font-family: inherit;
+    }
+    .next-btn:hover { background: rgba(0,0,0,0.04); }
+
+    /* Results */
+    #results-screen {
+      display: none;
+      text-align: center;
+    }
+    .results-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 2rem;
+    }
+    .results-stars { font-size: 30px; letter-spacing: 6px; margin-bottom: 1rem; }
+    .results-score { font-size: 56px; font-weight: 500; margin-bottom: 4px; }
+    .results-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 1.25rem; }
+    .results-msg { font-size: 15px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 2rem; }
+    .restart-btn {
+      padding: 12px 32px;
+      border: 0.5px solid var(--border-hover);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .restart-btn:hover { background: rgba(0,0,0,0.04); }
+
+    .title-bar {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .title-bar h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .title-bar p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="title-bar">
+    <h1>Quiz — La Suisse</h1>
+    <p>10 questions · Culture, géographie et personnalités</p>
+  </div>
+
+  <div id="question-screen">
+    <div class="top-bar">
+      <span class="q-counter" id="q-counter">Question 1 de 10</span>
+      <span class="score-badge">Score : <span id="score-display">0</span></span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width: 10%;"></div>
+    </div>
+    <div class="question-card">
+      <p class="question-text" id="question-text"></p>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="feedback-row" id="feedback-row"></div>
+    <button class="next-btn" id="next-btn">Siguiente →</button>
+  </div>
+
+  <div id="results-screen">
+    <div class="results-card">
+      <div class="results-stars" id="results-stars"></div>
+      <div class="results-score" id="results-score"></div>
+      <div class="results-label">de 10 réponses correctes</div>
+      <div class="results-msg" id="results-msg"></div>
+      <button class="restart-btn" onclick="restart()">Réessayer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    {
+      q: "Quel lac est très célèbre en Suisse ?",
+      opts: ["Lac Léman", "Lac Victoria", "Lac Titicaca", "Lac Baïkal"],
+      correct: 0
+    },
+    {
+      q: "Quel château est un site historique très visité en Suisse ?",
+      opts: ["Château de Versailles", "Château de Chillon", "Château de Windsor", "Château de Prague"],
+      correct: 1
+    },
+    {
+      q: "Quel lac se trouve entre la Suisse et la France ?",
+      opts: ["Lac Léman", "Lac des Quatre-Cantons", "Lac de Zurich", "Lac de Thoune"],
+      correct: 0
+    },
+    {
+      q: "Leonhard Euler est connu principalement pour ses contributions à :",
+      opts: ["La médecine", "Les mathématiques", "La musique", "La littérature"],
+      correct: 1
+    },
+    {
+      q: "La Désalpe se déroule généralement :",
+      opts: ["Au printemps", "À la fin de l'été", "En hiver", "Au début du printemps"],
+      correct: 1
+    },
+    {
+      q: "La Fête des Vignerons est organisée dans la ville de :",
+      opts: ["Genève", "Vevey", "Zurich", "Berne"],
+      correct: 1
+    },
+    {
+      q: "Vrai ou Faux : La Fête des Vignerons a lieu chaque année.",
+      opts: ["Vrai", "Faux"],
+      correct: 1,
+      tf: true
+    },
+    {
+      q: "Le Lac Léman est aussi appelé :",
+      opts: ["Lac de Genève", "Lac de Lucerne", "Lac de Zurich", "Lac de Berne"],
+      correct: 0
+    },
+    {
+      q: "Jean-Jacques Rousseau est connu pour ses idées sur :",
+      opts: ["La démocratie et l'éducation", "La médecine", "L'architecture", "L'ingénierie"],
+      correct: 0
+    },
+    {
+      q: "Lara Gut-Behrami participe à quel sport d'hiver ?",
+      opts: ["Ski alpin", "Snowboard", "Hockey sur glace", "Patinage artistique"],
+      correct: 0
+    }
+  ];
+
+  const letters = ["A", "B", "C", "D"];
+  let current = 0, score = 0, answered = false;
+
+  function loadQuestion() {
+    const q = questions[current];
+    answered = false;
+    document.getElementById("q-counter").textContent = `Question ${current + 1} de ${questions.length}`;
+    document.getElementById("score-display").textContent = score;
+    document.getElementById("progress-fill").style.width = `${((current) / questions.length) * 100 + 10}%`;
+    document.getElementById("question-text").textContent = q.q;
+    document.getElementById("feedback-row").innerHTML = "";
+    document.getElementById("next-btn").style.display = "none";
+
+    const grid = document.getElementById("options-grid");
+    grid.innerHTML = "";
+    grid.style.gridTemplateColumns = q.tf ? "1fr 1fr" : "1fr 1fr";
+
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+      btn.onclick = () => selectAnswer(i);
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(idx) {
+    if (answered) return;
+    answered = true;
+    const q = questions[current];
+    const btns = document.querySelectorAll(".option-btn");
+
+    btns.forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === q.correct) btn.classList.add("correct");
+      else if (i === idx) btn.classList.add("wrong");
+      else btn.classList.add("dimmed");
+    });
+
+    const fb = document.getElementById("feedback-row");
+    if (idx === q.correct) {
+      score++;
+      document.getElementById("score-display").textContent = score;
+      fb.innerHTML = `<div class="feedback-icon fi-correct">✓</div><span class="ft-correct">Correct !</span>`;
+    } else {
+      fb.innerHTML = `<div class="feedback-icon fi-wrong">✗</div><span class="ft-wrong">Incorrect — bonne réponse : <strong>${letters[q.correct]}) ${q.opts[q.correct]}</strong></span>`;
+    }
+
+    const nb = document.getElementById("next-btn");
+    nb.style.display = "block";
+    nb.textContent = current === questions.length - 1 ? "Voir les résultats →" : "Question suivante →";
+  }
+
+  document.getElementById("next-btn").onclick = () => {
+    current++;
+    if (current < questions.length) loadQuestion();
+    else showResults();
+  };
+
+  function showResults() {
+    document.getElementById("question-screen").style.display = "none";
+    document.getElementById("results-screen").style.display = "block";
+    document.getElementById("results-score").textContent = `${score}/10`;
+
+    let stars, msg;
+    if (score === 10) { stars = "★★★★★"; msg = "Parfait ! Tu connais la Suisse comme ta poche. Excellent travail !"; }
+    else if (score >= 8) { stars = "★★★★☆"; msg = "Très bien ! Tu maîtrises bien la culture et la géographie suisse."; }
+    else if (score >= 6) { stars = "★★★☆☆"; msg = "Pas mal ! Encore quelques détails à revoir."; }
+    else if (score >= 4) { stars = "★★☆☆☆"; msg = "Il y a du potentiel ! Révise encore un peu et réessaie."; }
+    else { stars = "★☆☆☆☆"; msg = "Courage ! Relis tes notes et tente à nouveau."; }
+
+    document.getElementById("results-stars").textContent = stars;
+    document.getElementById("results-msg").textContent = msg;
+  }
+
+  function restart() {
+    current = 0; score = 0; answered = false;
+    document.getElementById("results-screen").style.display = "none";
+    document.getElementById("question-screen").style.display = "block";
+    loadQuestion();
+  }
+
+  loadQuestion();
+</script>
+</body>
+</html>
